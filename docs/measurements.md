@@ -57,6 +57,8 @@ Contents (one section per topic, in the order the measurements were taken):
 - [Vercel](#vercel)
   - [Versions](#versions-1)
   - [Preview (`preview.yml`)](#preview-previewyml)
+  - [Production (`vercel.yml`)](#production-vercelyml)
+  - [Serverless state: `/api/counter` on Vercel](#serverless-state-apicounter-on-vercel)
 
 ## npm cache: miss vs hit
 
@@ -1478,3 +1480,83 @@ Built from `ce382ef`. This comment is updated in place on every push, so the lin
 ```
 
 A preview URL belongs to one deployment and is not a stable link; readers should open the pull request, which always shows the latest one. Checked right after attempt 2, without a login: `curl -s -o /dev/null -w "%{http_code}"` on that URL → `200` (Vercel Authentication is off for this project, so previews are public), and `curl -s <preview URL>/api/counter` → `{"count":1,"processStartedAt":"2026-12-13T04:44:02.491Z"}`: the run had finished at 04:43:57Z, so the instance that answered was started by that first request.
+
+Exhibit [#18](https://github.com/jsiovn/cicd-pipeline/pull/18) (label `exhibit`, head commit `5f2681b`, a one-paragraph change to `web/app/page.tsx`): one `Preview` run, `Preview` (not `Production`) in its deploy log, one bot comment with the preview URL; that URL → `200` without a login, and its page contains the new paragraph.
+
+### Production (`vercel.yml`)
+
+Production URL: **https://cicd-pipeline-web.vercel.app/** (the alias Vercel moves to each production deployment). Measured 2026-12-13 on two runs of [Actions › Vercel](https://github.com/jsiovn/cicd-pipeline/actions/workflows/vercel.yml) on `main`, commit [`4837af0`](https://github.com/jsiovn/cicd-pipeline/commit/4837af0) (the merge of #17): the `push` run, then a `workflow_dispatch` run of the same commit. Durations as above:
+
+| Step | `push` | `workflow_dispatch` |
+| --- | --- | --- |
+| `Install Vercel CLI` | 7 s | 7 s |
+| `Pull Vercel project settings` | 1 s | 1 s |
+| `Build` (`vercel build --prod`) | 11 s | 11 s |
+| `Deploy` (`vercel deploy --prebuilt --prod`) | 9 s | 9 s |
+| job `deploy` | 44 s | 43 s |
+
+Both ended with (verbatim, the deployment's own URL left out):
+
+```text
+Uploading [====================] (117.8KB/117.8KB)
+▲ Aliased         https://cicd-pipeline-web.vercel.app
+✓ Ready in 9s
+```
+
+The upload is smaller than the first deploy's 395.9 KB: the CLI uploads only the files the project does not have yet. The run records a GitHub deployment in the environment `vercel` (state `success`, `environment_url` = the deployment's own URL, from `url: ${{ steps.deploy.outputs.url }}`). `curl -s -o /dev/null -w "%{http_code}" https://cicd-pipeline-web.vercel.app/` → `200`. Response headers of `/api/counter` include `Server: Vercel`, `X-Matched-Path: /api/counter`, `X-Vercel-Cache: MISS`.
+
+### Serverless state: `/api/counter` on Vercel
+
+The route keeps `let count = 0` in module scope and returns `{ count, processStartedAt }` ([`web/app/api/counter/route.ts`](../web/app/api/counter/route.ts)); `processStartedAt` tells which instance answered. Run from one machine on 2026-12-13 against the production URL, verbatim.
+
+Five requests one after another (04:50:36Z, 17 s after the `push` deployment):
+
+```text
+$ for i in 1 2 3 4 5; do curl -s https://cicd-pipeline-web.vercel.app/api/counter; echo; done
+{"count":1,"processStartedAt":"2026-12-13T04:50:19.452Z"}
+{"count":2,"processStartedAt":"2026-12-13T04:50:19.452Z"}
+{"count":3,"processStartedAt":"2026-12-13T04:50:19.452Z"}
+{"count":4,"processStartedAt":"2026-12-13T04:50:19.452Z"}
+{"count":5,"processStartedAt":"2026-12-13T04:50:19.452Z"}
+```
+
+One warm instance answers everything: on its own this looks like a working counter. That instance had started at 04:50:19Z, during the `Deploy` step and before the first request.
+
+Twenty requests at once (04:50:43Z), one line per response in the order they arrived:
+
+```text
+$ for i in $(seq 1 20); do curl -s https://cicd-pipeline-web.vercel.app/api/counter & done; wait
+{"count":6,"processStartedAt":"2026-12-13T04:50:19.452Z"}
+{"count":7,"processStartedAt":"2026-12-13T04:50:19.452Z"}
+{"count":8,"processStartedAt":"2026-12-13T04:50:19.452Z"}
+{"count":9,"processStartedAt":"2026-12-13T04:50:19.452Z"}
+{"count":10,"processStartedAt":"2026-12-13T04:50:19.452Z"}
+{"count":11,"processStartedAt":"2026-12-13T04:50:19.452Z"}
+{"count":12,"processStartedAt":"2026-12-13T04:50:19.452Z"}
+{"count":13,"processStartedAt":"2026-12-13T04:50:19.452Z"}
+{"count":14,"processStartedAt":"2026-12-13T04:50:19.452Z"}
+{"count":15,"processStartedAt":"2026-12-13T04:50:19.452Z"}
+{"count":16,"processStartedAt":"2026-12-13T04:50:19.452Z"}
+{"count":17,"processStartedAt":"2026-12-13T04:50:19.452Z"}
+{"count":18,"processStartedAt":"2026-12-13T04:50:19.452Z"}
+{"count":19,"processStartedAt":"2026-12-13T04:50:19.452Z"}
+{"count":1,"processStartedAt":"2026-12-13T04:50:44.643Z"}
+{"count":1,"processStartedAt":"2026-12-13T04:50:45.207Z"}
+{"count":2,"processStartedAt":"2026-12-13T04:50:45.207Z"}
+{"count":1,"processStartedAt":"2026-12-13T04:50:45.244Z"}
+{"count":1,"processStartedAt":"2026-12-13T04:50:45.464Z"}
+{"count":2,"processStartedAt":"2026-12-13T04:50:45.464Z"}
+```
+
+Five instances answered: the warm one (14 requests) and four new ones started within a second of each other, each counting from 1 on its own. Twenty requests, and no instance saw a count of 20.
+
+After the `workflow_dispatch` redeploy (04:51:54Z):
+
+```text
+$ for i in 1 2 3; do curl -s https://cicd-pipeline-web.vercel.app/api/counter; echo; done
+{"count":1,"processStartedAt":"2026-12-13T04:51:42.183Z"}
+{"count":2,"processStartedAt":"2026-12-13T04:51:42.183Z"}
+{"count":3,"processStartedAt":"2026-12-13T04:51:42.183Z"}
+```
+
+Same code, same commit: the new deployment runs new instances, and the count is back to 1. An instance stopped after a quiet period takes its count with it in the same way (not measured here). On one long-running process ([`next build` locally](#next-build-locally)) the count only goes up.
