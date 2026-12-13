@@ -1468,7 +1468,7 @@ Deployed to production. Run `vercel --prod` to overwrite later (https://vercel.l
 This is your project’s first deployment, so it was assigned to production. Future deployments will be preview deployments unless you use --prod.
 ```
 
-Attempt 2 printed `Preview` and `✓ Ready in 6s`, and was not aliased. The comment on #17 stayed one comment: `gh api repos/jsiovn/cicd-pipeline/issues/17/comments --jq length` → `1`, its body updated in place by attempt 2 (`updated_at` 04:43:55Z):
+Attempt 2 printed `Preview` and `✓ Ready in 6s`, and was not aliased. The comment on #17 stayed one comment: `gh api repos/jsiovn/cicd-pipeline/issues/17/comments --jq length` → `1`, its body updated in place by attempt 2 (`updated_at` 04:43:55Z). The body attempt 2 wrote, copied right after it:
 
 ```text
 <!-- vercel-preview -->
@@ -1479,9 +1479,13 @@ https://cicd-pipeline-38tjrucwt-jsiovn-s-projects.vercel.app
 Built from `ce382ef`. This comment is updated in place on every push, so the link above always points at the latest commit.
 ```
 
+A third run, on `597306b` (the docs commit pushed to #17 at 04:45Z), updated the same comment again at 04:46:23Z: it now names that commit and a third preview URL. On `pull_request`, `paths` is matched against the files changed by the whole pull request, not by the last push: once a pull request touches `web/`, every later push to it, docs included, runs `Preview` again.
+
 A preview URL belongs to one deployment and is not a stable link; readers should open the pull request, which always shows the latest one. Checked right after attempt 2, without a login: `curl -s -o /dev/null -w "%{http_code}"` on that URL → `200` (Vercel Authentication is off for this project, so previews are public), and `curl -s <preview URL>/api/counter` → `{"count":1,"processStartedAt":"2026-12-13T04:44:02.491Z"}`: the run had finished at 04:43:57Z, so the instance that answered was started by that first request.
 
-Exhibit [#18](https://github.com/jsiovn/cicd-pipeline/pull/18) (label `exhibit`, head commit `5f2681b`, a one-paragraph change to `web/app/page.tsx`): one `Preview` run, `Preview` (not `Production`) in its deploy log, one bot comment with the preview URL; that URL → `200` without a login, and its page contains the new paragraph.
+Exhibit [#18](https://github.com/jsiovn/cicd-pipeline/pull/18) (label `exhibit`): two `Preview` runs, both `Preview` (not `Production`) in their deploy logs. The first, on `5f2681b` (a one-paragraph change to `web/app/page.tsx`), created the bot comment at 04:53:57Z; its preview URL → `200` without a login, and the page contains the new paragraph. The second, on `4f8127f` (README and this file only, run because of the whole-pull-request `paths` matching above), updated the same comment in place at 04:55:23Z. `gh api repos/jsiovn/cicd-pipeline/issues/18/comments --jq length` → `1`.
+
+Runs started by Dependabot get no Actions or environment secrets, so `preview.yml` skips them like pull requests from forks (`github.actor != 'dependabot[bot]'` in the job `if`; added after the runs above, no Dependabot pull request has touched `preview.yml` yet).
 
 ### Production (`vercel.yml`)
 
