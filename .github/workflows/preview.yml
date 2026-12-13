@@ -7,7 +7,8 @@ name: Preview
 # The three Vercel secrets live in the environment `vercel`, not at repository
 # level: only a job that declares `environment: vercel` can read them, and a
 # pull request from a fork never gets them (the job-level `if` skips forks
-# before they would fail on an empty token).
+# before they would fail on an empty token). Runs started by Dependabot get no
+# Actions or environment secrets either, so its pull requests are skipped too.
 #
 # Not a required check: the paths filter means a PR that does not touch web/
 # never starts it (see the comment at the top of web.yml).
@@ -30,7 +31,7 @@ defaults:
 
 jobs:
   deploy:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: vercel
