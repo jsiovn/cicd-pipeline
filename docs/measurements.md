@@ -430,7 +430,7 @@ Read from the bottom: Debian 13 base 87.7MB, Node runtime 179MB, then this repo'
 
 ### Published image
 
-Job `publish` of the same workflow pushes the production image (root `Dockerfile`) to `ghcr.io/jsiovn/cicd-pipeline` with the tags `main` and `sha-<short>` on every push to `main`, on a manual run on `main` and on the monthly scheduled run (schedule added 2026-11-22 in pull request [#14](https://github.com/jsiovn/cicd-pipeline/pull/14)); pull requests only run `sizes`. Set up 2026-11-21 in pull request [#6](https://github.com/jsiovn/cicd-pipeline/pull/6). Package page: [github.com/jsiovn/cicd-pipeline/pkgs/container/cicd-pipeline](https://github.com/jsiovn/cicd-pipeline/pkgs/container/cicd-pipeline). A GHCR package starts private; until it is made public, `docker pull ghcr.io/jsiovn/cicd-pipeline:main` needs a login with access to it.
+Job `publish` of the same workflow pushes the production image (root `Dockerfile`) to `ghcr.io/jsiovn/cicd-pipeline` with the tags `main` and `sha-<short>` on every push to `main`, on a manual run on `main` and on the monthly scheduled run (schedule added 2026-11-22 in pull request [#14](https://github.com/jsiovn/cicd-pipeline/pull/14)); pull requests only run `sizes`. Set up 2026-11-21 in pull request [#6](https://github.com/jsiovn/cicd-pipeline/pull/6). Package page: [github.com/jsiovn/cicd-pipeline/pkgs/container/cicd-pipeline](https://github.com/jsiovn/cicd-pipeline/pkgs/container/cicd-pipeline). A GHCR package starts private; until it is made public, `docker pull ghcr.io/jsiovn/cicd-pipeline:main` needs a login with access to it. The package has since been made public: the pull works without a login (anonymous manifest check in [Promotion waiting for approval](#promotion-waiting-for-approval-releaseyml)).
 
 ## Docker lab (build-time)
 
@@ -1392,4 +1392,14 @@ vercel | rules:  | branch policy: null
 [{"event":"workflow_dispatch","headBranch":"main","status":"waiting"}]
 ```
 
-The run's pending deployments (`gh api` on the REST endpoint "Get pending deployments for a workflow run"): environment `production`, `wait_timer` 0, reviewers `jsiovn`, `current_user_can_approve` `true`. Until someone approves, the `promote` job does not start, so the re-tag to `:production` has not run.
+The run's pending deployments (`gh api` on the REST endpoint "Get pending deployments for a workflow run"): environment `production`, `wait_timer` 0, reviewers `jsiovn`, `current_user_can_approve` `true`. Until someone approves, the `promote` job does not start.
+
+Approved on 2026-12-12 by `jsiovn` (`gh api repos/jsiovn/cicd-pipeline/actions/runs/44982975884/approvals`: state `approved`, environment `production`). The same run, 44982975884, then started `promote`: 19:06:11Z → 19:06:24Z (13 s), every step `success`, run conclusion `success` (`gh run view 44982975884 --repo jsiovn/cicd-pipeline --json conclusion,jobs`). Its `docker buildx imagetools inspect` step printed, verbatim (first lines):
+
+```text
+Name:      ghcr.io/jsiovn/cicd-pipeline:production
+MediaType: application/vnd.oci.image.index.v1+json
+Digest:    sha256:d7a1b2ba8fb9676ff72e290e331c8b78539778b61ce91d03440f728a3f23cb60
+```
+
+Checked on 2026-12-13 without a login (anonymous token from `https://ghcr.io/token?scope=repository:jsiovn/cicd-pipeline:pull`, then `GET https://ghcr.io/v2/jsiovn/cicd-pipeline/manifests/<tag>`): `production` and `main` both answered `200` with `docker-content-digest` `sha256:d7a1b2ba8fb9676ff72e290e331c8b78539778b61ce91d03440f728a3f23cb60`. `:production` keeps that digest until the next approved run; `:main` moves on with every later push to `main` (see [Published image](#published-image)).
