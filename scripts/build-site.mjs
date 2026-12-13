@@ -107,10 +107,10 @@ const coverage = section("### Coverage gate (`coverage` job)");
 const coverageBlock = coverage && firstCodeBlock(coverage);
 
 const articles = [
-  ["CI/CD với GitHub Actions cho dự án JavaScript từ đầu", "2026/11/17/cicd-github-actions-cho-du-an-javascript/"],
-  ["Test cái gì trước? Chiến lược testing pyramid và trophy", "2026/11/18/chien-luoc-testing-pyramid-trophy-test-gi-truoc/"],
-  ["Docker cho Node.js: multi-stage build và giảm image size", "2026/11/19/docker-cho-nodejs-multi-stage-build-image-size/"],
-  ["Deploy app JavaScript: static, serverless hay container?", "2026/11/20/deploy-app-javascript-static-serverless-container/"],
+  ["CI/CD với GitHub Actions cho dự án JavaScript từ đầu", "2026/11/29/cicd-github-actions-cho-du-an-javascript/"],
+  ["Test cái gì trước? Chiến lược testing pyramid và trophy", "2026/12/05/chien-luoc-testing-pyramid-trophy-test-gi-truoc/"],
+  ["Docker cho Node.js: multi-stage build và giảm image size", "2026/12/10/docker-cho-nodejs-multi-stage-build-image-size/"],
+  ["Deploy app JavaScript: static, serverless hay container?", "2026/11/28/deploy-app-javascript-static-serverless-container/"],
 ];
 
 const workflows = [
