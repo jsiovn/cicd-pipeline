@@ -13,10 +13,10 @@ Site: [jsiovn.github.io/cicd-pipeline](https://jsiovn.github.io/cicd-pipeline/),
 
 It backs these articles on [JavaScript.io.vn](https://javascript.io.vn/) (in Vietnamese):
 
-- [CI/CD với GitHub Actions cho dự án JavaScript từ đầu](https://javascript.io.vn/2026/11/17/cicd-github-actions-cho-du-an-javascript/)
-- [Test cái gì trước? Chiến lược testing pyramid và trophy](https://javascript.io.vn/2026/11/18/chien-luoc-testing-pyramid-trophy-test-gi-truoc/)
-- [Docker cho Node.js: multi-stage build và giảm image size](https://javascript.io.vn/2026/11/19/docker-cho-nodejs-multi-stage-build-image-size/)
-- [Deploy app JavaScript: static, serverless hay container?](https://javascript.io.vn/2026/11/20/deploy-app-javascript-static-serverless-container/)
+- [CI/CD với GitHub Actions cho dự án JavaScript từ đầu](https://javascript.io.vn/2026/11/29/cicd-github-actions-cho-du-an-javascript/)
+- [Test cái gì trước? Chiến lược testing pyramid và trophy](https://javascript.io.vn/2026/12/05/chien-luoc-testing-pyramid-trophy-test-gi-truoc/)
+- [Docker cho Node.js: multi-stage build và giảm image size](https://javascript.io.vn/2026/12/10/docker-cho-nodejs-multi-stage-build-image-size/)
+- [Deploy app JavaScript: static, serverless hay container?](https://javascript.io.vn/2026/11/28/deploy-app-javascript-static-serverless-container/)
 
 ## The app
 
@@ -84,7 +84,7 @@ What to look for: `count` and `processStartedAt` belong to one instance, not to 
 
 One table per article, rows sorted by the first section number they cover (section number and the post's Vietnamese title, sometimes shortened, then what the row shows). Sections that have no counterpart here are left out; a section that should have one but does not says **not built**. `.github/workflows/ci.yml` was built one teaching step per commit, so its history is part of the lesson: `git log --oneline -- .github/workflows/ci.yml`. Measured numbers live in [docs/measurements.md](docs/measurements.md), dated, one section per topic.
 
-### CI/CD — [CI/CD với GitHub Actions cho dự án JavaScript từ đầu](https://javascript.io.vn/2026/11/17/cicd-github-actions-cho-du-an-javascript/)
+### CI/CD — [CI/CD với GitHub Actions cho dự án JavaScript từ đầu](https://javascript.io.vn/2026/11/29/cicd-github-actions-cho-du-an-javascript/)
 
 | Post section | File | Where to watch it |
 | --- | --- | --- |
@@ -103,7 +103,7 @@ One table per article, rows sorted by the first section number they cover (secti
 | 8.1, 8.3, 8.4. concurrency; fail-fast trong matrix; timeout-minutes — test matrix [22, 24, 26] with `fail-fast: false` | [`.github/workflows/ci.yml` at 497165a](https://github.com/jsiovn/cicd-pipeline/blob/497165a10867ad9ff546505955346d0973b4412a/.github/workflows/ci.yml) (`ci: concurrency, matrix, timeouts`; current version: [`ci.yml` on main](https://github.com/jsiovn/cicd-pipeline/blob/main/.github/workflows/ci.yml)) | [Actions › CI](https://github.com/jsiovn/cicd-pipeline/actions/workflows/ci.yml): jobs `lint`, `test (22)`, `test (24)`, `test (26)`, `build` |
 | 8.2. paths: chỉ chạy khi phần liên quan đổi — and why it stays off a required check | [`.github/workflows/web.yml`](https://github.com/jsiovn/cicd-pipeline/blob/main/.github/workflows/web.yml): `paths: ["web/**", ".github/workflows/web.yml"]` on `push` and `pull_request`; lint, typecheck and build of `web/`. Not required (comment at the top of the file); `ci.yml`, the required one, has no `paths` filter | [Actions › Web](https://github.com/jsiovn/cicd-pipeline/actions/workflows/web.yml): runs only for commits that touch `web/`; build duration in [docs/measurements.md › Next.js app](docs/measurements.md#nextjs-app) |
 
-### Testing — [Test cái gì trước? Chiến lược testing pyramid và trophy](https://javascript.io.vn/2026/11/18/chien-luoc-testing-pyramid-trophy-test-gi-truoc/)
+### Testing — [Test cái gì trước? Chiến lược testing pyramid và trophy](https://javascript.io.vn/2026/12/05/chien-luoc-testing-pyramid-trophy-test-gi-truoc/)
 
 | Post section | File | Where to watch it |
 | --- | --- | --- |
@@ -115,7 +115,7 @@ One table per article, rows sorted by the first section number they cover (secti
 | 7.1, 7.2. Chọn vài luồng; Chống flaky — one smoke test, a web-first assertion instead of a fixed wait, the CI config (`forbidOnly`, `retries`, `trace: "on-first-retry"`) | [`e2e/checkout.spec.ts`](https://github.com/jsiovn/cicd-pipeline/blob/main/e2e/checkout.spec.ts) (the post's snippet unchanged), [`playwright.config.ts`](https://github.com/jsiovn/cicd-pipeline/blob/main/playwright.config.ts), the page in [`src/checkout-page.ts`](https://github.com/jsiovn/cicd-pipeline/blob/main/src/checkout-page.ts) | [Actions › CI](https://github.com/jsiovn/cicd-pipeline/actions/workflows/ci.yml): job `e2e` (HTML report and traces uploaded as the `playwright-report` artifact when it fails); config differences from the post in [docs/measurements.md › E2E](docs/measurements.md#e2e) |
 | 8.1. Suite chỉ có giá trị khi nó chạy tự động — tests on every pull request, sharded runs, annotations | Jobs `test-shard` (`vitest run --shard=${{ matrix.shard }}/2`) and `coverage` in [`.github/workflows/ci.yml`](https://github.com/jsiovn/cicd-pipeline/blob/main/.github/workflows/ci.yml); `ci-ok` needs both. No `--reporter=github-actions` (Vitest adds it by itself on GitHub Actions) and no `--bail` | [Actions › CI](https://github.com/jsiovn/cicd-pipeline/actions/workflows/ci.yml): `test-shard (1)`, `test-shard (2)`; why, in [docs/measurements.md › Testing](docs/measurements.md#testing) |
 
-### Docker — [Docker cho Node.js: multi-stage build và giảm image size](https://javascript.io.vn/2026/11/19/docker-cho-nodejs-multi-stage-build-image-size/)
+### Docker — [Docker cho Node.js: multi-stage build và giảm image size](https://javascript.io.vn/2026/12/10/docker-cho-nodejs-multi-stage-build-image-size/)
 
 | Post section | File | Where to watch it |
 | --- | --- | --- |
@@ -137,7 +137,7 @@ One table per article, rows sorted by the first section number they cover (secti
 | 8.2. `HEALTHCHECK` — how long until it reports `healthy` | [`docker/lab/healthcheck.sh`](https://github.com/jsiovn/cicd-pipeline/blob/main/docker/lab/healthcheck.sh) (polls `.State.Health.Status` every 0.5 s) | [Actions › Docker lab](https://github.com/jsiovn/cicd-pipeline/actions/workflows/docker-lab.yml): job `healthcheck`; [docs/measurements.md › Docker lab (runtime)](docs/measurements.md#docker-lab-runtime) |
 | 8.3. Graceful shutdown — `docker stop`: the `SIGTERM` handler with `CMD ["node", "dist/server.js"]`, and the same image started with `npm start` | [`src/server.ts`](https://github.com/jsiovn/cicd-pipeline/blob/main/src/server.ts), [`docker/lab/graceful-shutdown.sh`](https://github.com/jsiovn/cicd-pipeline/blob/main/docker/lab/graceful-shutdown.sh) (log lines, exit code and stop duration of both) | [Actions › Docker lab](https://github.com/jsiovn/cicd-pipeline/actions/workflows/docker-lab.yml): job `graceful-shutdown`; [docs/measurements.md › Docker lab (runtime)](docs/measurements.md#docker-lab-runtime) |
 
-### Deploy — [Deploy app JavaScript: static, serverless hay container?](https://javascript.io.vn/2026/11/20/deploy-app-javascript-static-serverless-container/)
+### Deploy — [Deploy app JavaScript: static, serverless hay container?](https://javascript.io.vn/2026/11/28/deploy-app-javascript-static-serverless-container/)
 
 | Post section | File | Where to watch it |
 | --- | --- | --- |
