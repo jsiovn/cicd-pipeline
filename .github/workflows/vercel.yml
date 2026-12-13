@@ -1,0 +1,56 @@
+name: Vercel
+
+# Production deploy of the Next.js app in web/ to Vercel (serverless: each
+# request to /api/counter runs in a function instance Vercel manages). Same
+# steps as preview.yml, built and deployed with --prod, on a push to main that
+# touches web/ or on a manual dispatch.
+on:
+  push:
+    branches: [main]
+    paths: ["web/**", ".github/workflows/vercel.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One production deployment at a time; a newer push waits instead of
+# cancelling a deployment halfway.
+concurrency:
+  group: vercel-production
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: web
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: vercel
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install Vercel CLI
+        run: npm install --global vercel@69.1.0
+      - name: Pull Vercel project settings
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+      - name: Build
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+      - name: Deploy
+        id: deploy
+        run: |
+          url=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
