@@ -54,6 +54,9 @@ Contents (one section per topic, in the order the measurements were taken):
   - [GitHub Pages (`pages.yml`)](#github-pages-pagesyml)
   - [Environments](#environments)
   - [Promotion waiting for approval (`release.yml`)](#promotion-waiting-for-approval-releaseyml)
+- [Vercel](#vercel)
+  - [Versions](#versions-1)
+  - [Preview (`preview.yml`)](#preview-previewyml)
 
 ## npm cache: miss vs hit
 
@@ -1383,6 +1386,7 @@ vercel | rules:  | branch policy: null
 - `github-pages` was created by GitHub when Pages was enabled with the `workflow` build type, with one deployment branch policy: `main` (type `branch`), so only runs on `main` may deploy to it (the rule as configured; no run from another branch was tried).
 - `production`: `required_reviewers`, reviewer `User:jsiovn` (the repo owner), `prevent_self_review=false`. With one maintainer, self-review must stay allowed or nobody could approve a run they dispatched. Free plan, public repo: up to 6 reviewers.
 - `vercel`: no rules and no secrets yet (`gh api repos/jsiovn/cicd-pipeline/environments/vercel/secrets` → `total_count` 0); it is reserved for the Vercel deploy secrets, which a job can read only when it declares `environment: vercel`.
+- Update 2026-12-13: `vercel` now holds the three Vercel secrets, still no rules; `preview.yml` and `vercel.yml` declare it (see [Vercel](#vercel)).
 
 ### Promotion waiting for approval (`release.yml`)
 
@@ -1403,3 +1407,74 @@ Digest:    sha256:d7a1b2ba8fb9676ff72e290e331c8b78539778b61ce91d03440f728a3f23cb
 ```
 
 Checked on 2026-12-13 without a login (anonymous token from `https://ghcr.io/token?scope=repository:jsiovn/cicd-pipeline:pull`, then `GET https://ghcr.io/v2/jsiovn/cicd-pipeline/manifests/<tag>`): `production` and `main` both answered `200` with `docker-content-digest` `sha256:d7a1b2ba8fb9676ff72e290e331c8b78539778b61ce91d03440f728a3f23cb60`. `:production` keeps that digest until the next approved run; `:main` moves on with every later push to `main` (see [Published image](#published-image)).
+
+## Vercel
+
+The Next.js app in `web/` deployed to Vercel by two workflows (CI/CD post 6.3, 7.2; Deploy post 4): [`preview.yml`](../.github/workflows/preview.yml), one preview URL per pull request, and [`vercel.yml`](../.github/workflows/vercel.yml), production from `main`. Both run the Vercel CLI on the GitHub runner from `web/` (`vercel pull` → `vercel build` → `vercel deploy --prebuilt`) and declare `environment: vercel`, the only place the three secrets are stored.
+
+Set up 2026-12-13: Vercel project `cicd-pipeline-web` created with `vercel link` from `web/` (Root Directory `.`, Framework Preset Next.js, Node.js 26.x, no Git repository connected, so Vercel deploys only what the workflows send). Secrets, names only (`gh secret list --repo jsiovn/cicd-pipeline --env vercel`): `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `VERCEL_TOKEN`; `gh secret list --repo jsiovn/cicd-pipeline` (repository level) prints nothing.
+
+### Versions
+
+- Vercel CLI 69.1.0 (`npm install --global vercel@69.1.0` in the workflow; the log prints `Vercel CLI 69.1.0`)
+- Next.js 16.4.6 (`Detected Next.js version: 16.4.6`), Node 26 on the runner (`actions/setup-node@v7`), runner image `ubuntu-26.04`
+
+### Preview (`preview.yml`)
+
+Measured 2026-12-13 on pull request [#17](https://github.com/jsiovn/cicd-pipeline/pull/17) (head commit `ce382ef`), workflow `Preview`, event `pull_request`. The run was re-run once (attempt 2) to get a second deployment. Durations from `gh api .../actions/runs/<run>/attempts/<n>/jobs` (`completed_at - started_at`, whole seconds as the API reports them):
+
+| Step | Attempt 1 | Attempt 2 |
+| --- | --- | --- |
+| `actions/setup-node@v7` (Node 26, npm cache) | 3 s | 2 s |
+| `Install Vercel CLI` | 8 s | 6 s |
+| `Pull Vercel project settings` | 1 s | 1 s |
+| `Build` (`vercel build`: `npm install` + `next build`) | 12 s | 11 s |
+| `Deploy` (`vercel deploy --prebuilt`) | 11 s | 6 s |
+| `Comment preview URL on the PR` | 1 s | 1 s |
+| job `deploy` | 42 s | 31 s |
+
+`vercel build` log (attempt 1, verbatim; the npm deprecation warning and the `next build` progress lines left out, marked `...`):
+
+```text
+Vercel CLI 69.1.0
+WARNING! Build not running on Vercel. System environment variables will not be available.
+Installing dependencies...
+added 350 packages in 6s
+Detected Next.js version: 16.4.6
+Running "npm run build"
+...
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+└ ƒ /api/counter
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+Traced Next.js server files in: 40.029ms
+Created all serverless functions in: 74.205ms
+Collected static files (public/, static/, .next/static): 1.391ms
+Build Completed in .vercel/output [11s]
+```
+
+`/api/counter` is `ƒ`: it becomes a function. Vercel receives only `.vercel/output` (`Using prebuilt build artifacts from .vercel/output`; 395.9 KB uploaded on the first deploy).
+
+**The first deployment of a project goes to production, even without `--prod`.** Attempt 1 printed `Production` instead of `Preview` and ended with:
+
+```text
+▲ Aliased         https://cicd-pipeline-web.vercel.app
+✓ Ready in 11s
+Deployed to production. Run `vercel --prod` to overwrite later (https://vercel.link/2F).
+This is your project’s first deployment, so it was assigned to production. Future deployments will be preview deployments unless you use --prod.
+```
+
+Attempt 2 printed `Preview` and `✓ Ready in 6s`, and was not aliased. The comment on #17 stayed one comment: `gh api repos/jsiovn/cicd-pipeline/issues/17/comments --jq length` → `1`, its body updated in place by attempt 2 (`updated_at` 04:43:55Z):
+
+```text
+<!-- vercel-preview -->
+### Preview deployed
+
+https://cicd-pipeline-38tjrucwt-jsiovn-s-projects.vercel.app
+
+Built from `ce382ef`. This comment is updated in place on every push, so the link above always points at the latest commit.
+```
+
+A preview URL belongs to one deployment and is not a stable link; readers should open the pull request, which always shows the latest one. Checked right after attempt 2, without a login: `curl -s -o /dev/null -w "%{http_code}"` on that URL → `200` (Vercel Authentication is off for this project, so previews are public), and `curl -s <preview URL>/api/counter` → `{"count":1,"processStartedAt":"2026-12-13T04:44:02.491Z"}`: the run had finished at 04:43:57Z, so the instance that answered was started by that first request.
